@@ -1,10 +1,10 @@
 # Welcome to the UEFI-Boot wiki! #
 
+UEFI-Boot is a simple project that focused on loading Linux kernel directly from UEFI firmware without need in any bootloader.
+
 Russian Wiki version is availbe at: http://help.ubuntu.ru/wiki/uefiboot
 
 ## Preabule ##
-
-UEFI-Boot is a simple project that focused on loading Linux kernel directly from UEFI firmware without need in any bootloader.
 
 Fact 1:
 UEFI provides an ability to load several OSes or utilities via number of boot options.
@@ -18,6 +18,9 @@ Consider additionaly the fact that Debian based distributions (at least) uses Sh
 
 You can think that the chain UEFI - Shim - GRUB - Kernel is required for computer initializing in  SecureBoot mode. But it's not true - kernel itself can be signed to be loaded in SecureBoot mode. And even more: Ubuntu repository provides already signed kernels via linux-signed-generic package. Those kernel signed by Canonical key (by the same as GRUB signed). And adding the Canonical key to UEFI db keys list can allow loading the signed kernel directly by UEFI.
 
+## Lets cut the chain ##
+Lets shorten the chain to UEFI - kernel. There are a few methods wich can give us such solution.
+   
 
 [to be continued] 
 

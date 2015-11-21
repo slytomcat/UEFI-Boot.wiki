@@ -21,8 +21,11 @@ You can think that the chain UEFI - Shim - GRUB - Kernel is required for compute
 ## Let's cut the chain ##
 Let's shorten the chain to UEFI - kernel. There are a few methods wich can give us such solution.
 But, the first of all, we have to understand two thing:
+
 1. How provide initrd for the kernel (standard loaders loads both - the kernel and initrd for it)
+
 2. How can UEFI access kernel and initrd?
+
 The answer on the first question is simple - Linux kernels starting from v.3.3. have parameter 'initrd' wich can be used to provide the information about initrd location to the kernel. You can use '/' or '\' in the path - kernel doesn't care wich one is used. What you realy should care of - how correctly specify the path in the environment where the kernel runs. Kernel runs in the UEFI environment and you should use UEFI environment notations for path defenition. Remember that UEFI root location is the rroot of EFS partition.
 Second question is no such simple as first one. UEFI has access to EFS partiition (certainly) but there is no kernels in the EFS (by default). Kernels are in /boot catalog of root partition or in the separate boot partition. Usualy the root (boot) partition has EXT2-4 filesytem type but it isn't the one that UEFI can recognize (without additional drivers it knows only FAT32 filesytem). So the second question splits on several of posible solutions. Lets review all of them:
 ### Solution 1: Give UEFI the ability to read from EXT2-4 partition ###

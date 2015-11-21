@@ -18,10 +18,99 @@ Consider additionaly the fact that Debian based distributions (at least) uses Sh
 
 You can think that the chain UEFI - Shim - GRUB - Kernel is required for computer initializing in  SecureBoot mode. But it's not true - kernel itself can be signed to be loaded in SecureBoot mode. And even more: Ubuntu repository provides already signed kernels via linux-signed-generic package. Those kernel signed by Canonical key (by the same as GRUB signed). And adding the Canonical key to UEFI db keys list can allow loading the signed kernel directly by UEFI.
 
-## Lets cut the chain ##
-Lets shorten the chain to UEFI - kernel. There are a few methods wich can give us such solution.
-   
+## Let's cut the chain ##
+Let's shorten the chain to UEFI - kernel. There are a few methods wich can give us such solution.
+But, the first of all, we have to understand two thing:
+1. How provide initrd for the kernel (standard loaders loads both - the kernel and initrd for it)
+2. How can UEFI access kernel and initrd?
+The answer on the first question is simple - Linux kernels starting from v.3.3. have parameter 'initrd' wich can be used to provide the information about initrd location to the kernel. You can use '/' or '\' in the path - kernel doesn't care wich one is used. What you realy should care of - how correctly specify the path in the environment where the kernel runs. Kernel runs in the UEFI environment and you should use UEFI environment notations for path defenition. Remember that UEFI root location is the rroot of EFS partition.
+Second question is no such simple as first one. UEFI has access to EFS partiition (certainly) but there is no kernels in the EFS (by default). Kernels are in /boot catalog of root partition or in the separate boot partition. Usualy the root (boot) partition has EXT2-4 filesytem type but it isn't the one that UEFI can recognize (without additional drivers it knows only FAT32 filesytem). So the second question splits on several of posible solutions. Lets review all of them:
+### Solution 1: Give UEFI the ability to read from EXT2-4 partition ###
+UEFI can load drivers to access different filesytems (uefi filesystem drivers can be easily googled).
+Lets load the UEFI shell and perform th following steps:
 
-[to be continued] 
+1. Load the filesytem driver
 
-  
+    `load fs0:\EFI\drivers\ext2_x64.efi`
+2. Activate (mount) all tosible filesytems
+
+    `map -r`
+
+3. Change current path to new filesystem
+
+    `fs1:`
+
+4. Load kernel
+
+    `vmlinuz root=UUID=0160863a-1468-422b-8bbb-f80e98e3600d ro queit initrd=initrd.img`
+
+Great think that root filesytem has links to last version of kernel and initrd. 
+Bad thing that we can't load batch file from UEFI boot option. UEFI can automatically load drivers (by specification)... but I didn't manage to organize it on my curent platform. May be later ...
+ 
+### Solution 2: Copy kernel and initrd to EFS partition. ###
+Copy the last version of kernel to EFS (wich usually is mounted to /boot/efi):
+
+`# cp /boot/*-3.19.0-33-generic /boot/efi/`
+
+Now you can add the UEFI boot option by efibootmgr utility:
+
+`# efibootmgr -cL Ubuntu -l vmlinuz-3.19.0-33-generic -u "root=UUID=0160863a-1468-422b-8bbb-f80e98e3600d ro quiet initrd=initrd.img-3.19.0-33-generic`
+
+Now you can reboot the computer and kernel should be loaded directly from EFS partition.
+Great! ... but... to realize ability to load in different kernel versions you have to copy all required versions to the EFS partiition. The worst thing that we need to copy initrd every time it is updated and we need to copy kernel itself when the new version comes with update.
+
+### Solution 3: Сombine EFS and boot in one partition. ###
+This solution just futher development of solution 2. Instead of continious copying kernels and initrds let's make the system to perform all action over kernels and initrds directly in the EFS partition.
+This good idea is developed in the UEFI-Boot project.
+
+## UEFI-Boot solution ##
+> UEFI-Boot primary designed for Ubuntu distribution. Some distribution related things mast be changed for other Linux distributions.  
+
+First we need to move all kernel's staff to EFS.
+
+`# mv /boot/*-generic /boot/efi/`
+
+Unmount EFS partiotion.
+
+`# umount /boot/efi`
+
+Clear /boot - it will be jus mount point for EFS partition. 
+
+`# rm -rf /boot/*`
+
+Next, we need to cange the mount point of EFS partition in /etc/fstab
+
+`# sed -i 's/\/boot\/efi/\/boot/' /etc/fstab`
+
+Finally, mount EFS into /boot
+
+`# mount /boot`
+
+Now all updates of kernels and initrds will be performed directly in EFS partition, and the same time the UEFI has ability to access kernel and initrd without additional drivers.  
+
+The last question that we have to solve - to update UEFI boot options every time when a new kernel comes with update or when an old kernel is removed. It can be easily organized via kernel triggers (the same way as GRUB updates its own configuration).
+
+The update utility itself is rather simple: first it removes old Ubuntu* UEFI boot options, then it creates new boot options for all existing kernels. BASH script of utility is located to in /usr/bin/uefiboot-update.
+
+The utility has configuration file /etc/uefiboot.conf. It provides ability to specify the root partition reference, kernel boot parameters, and kernel prefix (prefix is required for signed kernels). When config parameters are not set then utility:
+- takes the root reference from the /etc/fstab file
+- set kernel boot parameters to 'ro quiet' and kernel suffix as empty string.    
+
+Triggering of utility is organized via links in /etc/kernel/postinst.d and /etc/kernel/postrm.d.
+
+`# ln -s /usr/bin/uefiboot-update /etc/kernel/postinst.d/uefiboot-update`
+
+`# ln -s /usr/bin/uefiboot-update /etc/kernel/postrm.d/uefiboot-update`
+
+As we excuded Shim and GRUB from the booting chain now we can remove them from the system
+
+`# apt-get purge grub* shim` 
+
+Additionaly we have to instruct the system do not install recomended package as kernel has GRUB in recomends.
+
+`# echo 'APT::Install-Recommends "false";' > /etc/apt/apt.conf.d/zz-no-recommends`
+
+Finaly, we can trigger the utility manually to prepare UEFI for start the sytem next time.
+
+`# uefiboot-update`   
+

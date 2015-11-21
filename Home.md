@@ -27,6 +27,7 @@ But, the first of all, we have to understand two thing:
 2. How can UEFI access kernel and initrd?
 
 The answer on the first question is simple - Linux kernels starting from v.3.3. have parameter 'initrd' wich can be used to provide the information about initrd location to the kernel. You can use '/' or '\' in the path - kernel doesn't care wich one is used. What you realy should care of - how correctly specify the path in the environment where the kernel runs. Kernel runs in the UEFI environment and you should use UEFI environment notations for path defenition. Remember that UEFI root location is the rroot of EFS partition.
+
 Second question is no such simple as first one. UEFI has access to EFS partiition (certainly) but there is no kernels in the EFS (by default). Kernels are in /boot catalog of root partition or in the separate boot partition. Usualy the root (boot) partition has EXT2-4 filesytem type but it isn't the one that UEFI can recognize (without additional drivers it knows only FAT32 filesytem). So the second question splits on several of posible solutions. Lets review all of them:
 ### Solution 1: Give UEFI the ability to read from EXT2-4 partition ###
 UEFI can load drivers to access different filesytems (uefi filesystem drivers can be easily googled).
@@ -35,7 +36,7 @@ Lets load the UEFI shell and perform th following steps:
 1. Load the filesytem driver
 
     `load fs0:\EFI\drivers\ext2_x64.efi`
-2. Activate (mount) all tosible filesytems
+2. Activate (mount) all posible filesytems
 
     `map -r`
 
@@ -63,11 +64,11 @@ Now you can reboot the computer and kernel should be loaded directly from EFS pa
 Great! ... but... to realize ability to load in different kernel versions you have to copy all required versions to the EFS partiition. The worst thing that we need to copy initrd every time it is updated and we need to copy kernel itself when the new version comes with update.
 
 ### Solution 3: Сombine EFS and boot in one partition. ###
-This solution just futher development of solution 2. Instead of continious copying kernels and initrds let's make the system to perform all action over kernels and initrds directly in the EFS partition.
+This solution just futher development of solution 2. Instead of continious copying kernels and initrds let's make the system to perform all action over kernels and initrds directly within the EFS partition.
 This good idea is developed in the UEFI-Boot project.
 
 ## UEFI-Boot solution ##
-> UEFI-Boot primary designed for Ubuntu distribution. Some distribution related things mast be changed for other Linux distributions.  
+> UEFI-Boot primary designed for Ubuntu distribution. Some distribution related things have to be changed for other Linux distributions.  
 
 First we need to move all kernel's staff to EFS.
 
@@ -77,7 +78,7 @@ Unmount EFS partiotion.
 
 `# umount /boot/efi`
 
-Clear /boot - it will be jus mount point for EFS partition. 
+Clear /boot - it will be just a mount point for EFS partition. 
 
 `# rm -rf /boot/*`
 
@@ -105,7 +106,7 @@ Triggering of utility is organized via links in /etc/kernel/postinst.d and /etc/
 
 `# ln -s /usr/bin/uefiboot-update /etc/kernel/postrm.d/uefiboot-update`
 
-As we excuded Shim and GRUB from the booting chain now we can remove them from the system
+As we excuded Shim and GRUB from the booting chain now we can remove them from the system.
 
 `# apt-get purge grub* shim` 
 

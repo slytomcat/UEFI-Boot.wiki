@@ -26,7 +26,7 @@ But, the first of all, we have to understand two thing:
 
 2. How can UEFI access kernel and initrd?
 
-The answer on the first question is simple - Linux kernels starting from v.3.3. have parameter 'initrd' wich can be used to provide the information about initrd location to the kernel. You can use '/' or '\' in the path - kernel doesn't care wich one is used. What you realy should care of - how correctly specify the path in the environment where the kernel runs. Kernel runs in the UEFI environment and you should use UEFI environment notations for path defenition. Remember that UEFI root location is the rroot of EFS partition.
+The answer on the first question is simple - Linux kernels starting from v.3.3. have parameter 'initrd' wich can be used to provide the information about initrd location to the kernel. You can use '/' or '\' in the path - kernel doesn't care wich one is used. What you realy should care of - how correctly specify the path in the environment where the kernel runs. Kernel runs in the UEFI environment and you should use UEFI environment notations for path defenition. Remember that UEFI root location is the root of EFS partition.
 
 Second question is no such simple as first one. UEFI has access to EFS partiition (certainly) but there is no kernels in the EFS (by default). Kernels are in /boot catalog of root partition or in the separate boot partition. Usualy the root (boot) partition has EXT2-4 filesytem type but it isn't the one that UEFI can recognize (without additional drivers it knows only FAT32 filesytem). So the second question splits on several of posible solutions. Lets review all of them:
 ### Solution 1: Give UEFI the ability to read from EXT2-4 partition ###
@@ -36,6 +36,7 @@ Lets load the UEFI shell and perform th following steps:
 1. Load the filesytem driver
 
     `load fs0:\EFI\drivers\ext2_x64.efi`
+
 2. Activate (mount) all posible filesytems
 
     `map -r`
@@ -48,9 +49,9 @@ Lets load the UEFI shell and perform th following steps:
 
     `vmlinuz root=UUID=0160863a-1468-422b-8bbb-f80e98e3600d ro queit initrd=initrd.img`
 
-Great think that root filesytem has links to last version of kernel and initrd. 
-Bad thing that we can't load batch file from UEFI boot option. UEFI can automatically load drivers (by specification)... but I didn't manage to organize it on my curent platform. May be later ...
- 
+Great think that root filesytem has short-named links to last version of kernel and initrd. 
+Bad thing that we can't load batch file from UEFI boot option. UEFI can automatically load drivers (by UEFI specification)... but I didn't manage to organize it on my curent platform. May be later ...
+
 ### Solution 2: Copy kernel and initrd to EFS partition. ###
 Copy the last version of kernel to EFS (wich usually is mounted to /boot/efi):
 

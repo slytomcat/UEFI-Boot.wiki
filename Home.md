@@ -26,9 +26,9 @@ But, the first of all, we have to understand two thing:
 
 2. How can UEFI access kernel and initrd?
 
-The answer on the first question is simple - Linux kernels starting from v.3.3. have parameter 'initrd' wich can be used to provide the information about initrd location to the kernel. You can use '/' or '\' in the path - kernel doesn't care wich one is used. What you realy should care of - how correctly specify the path in the environment where the kernel runs. Kernel runs in the UEFI environment and you should use UEFI environment notations for path defenition. Remember that UEFI root location is the root of EFS partition.
+The answer on the first question is simple - Linux kernels starting from v.3.3. have parameter 'initrd' wich can be used to provide the information about initrd location to the kernel. You can use '/' or '\' in the path - kernel doesn't care wich one is used. What you realy should care of - how correctly specify the path in the environment where the kernel runs. Kernel runs in the UEFI environment and you should use UEFI environment notations for path defenition. Remember that UEFI root location is the root of ESP partition.
 
-Second question is no such simple as first one. UEFI has access to EFS partiition (certainly) but there is no kernels in the EFS (by default). Kernels are in /boot catalog of root partition or in the separate boot partition. Usualy the root (boot) partition has EXT2-4 filesytem type but it isn't the one that UEFI can recognize (without additional drivers it knows only FAT32 filesytem). So the second question splits on several of posible solutions. Lets review all of them:
+Second question is no such simple as first one. UEFI has access to ESP partiition (certainly) but there is no kernels in the ESP (by default). Kernels are in /boot catalog of root partition or in the separate boot partition. Usualy the root (boot) partition has EXT2-4 filesytem type but it isn't the one that UEFI can recognize (without additional drivers it knows only FAT32 filesytem). So the second question splits on several of posible solutions. Lets review all of them:
 
 ### Solution 1: Give UEFI the ability to read from EXT2-4 partition ###
 UEFI can load drivers to access different filesytems (uefi filesystem drivers can be easily googled).
@@ -55,8 +55,8 @@ Bad thing that we can't load batch file from UEFI boot option. UEFI can automati
 
 So, inspite the fact that this solution deeply uses the UEFI flexibility and posibilities, it rather difficult to organize the fully automacic loading of the system by this way.
 
-### Solution 2: Copy kernel and initrd to EFS partition. ###
-Copy the last version of kernel to EFS (wich usually is mounted to /boot/efi):
+### Solution 2: Copy kernel and initrd to ESP partition. ###
+Copy the last version of kernel to ESP (wich usually is mounted to /boot/efi):
 
 `# cp /boot/*-3.19.0-33-generic /boot/efi/`
 
@@ -64,37 +64,37 @@ Now you can add the UEFI boot option by efibootmgr utility:
 
 `# efibootmgr -cL Ubuntu -l vmlinuz-3.19.0-33-generic -u "root=UUID=0160863a-1468-422b-8bbb-f80e98e3600d ro quiet initrd=initrd.img-3.19.0-33-generic`
 
-Now you can reboot the computer and kernel should be loaded directly from EFS partition.
-Great! ... but... to realize ability to load in different kernel versions you have to copy all required versions to the EFS partiition. The worst thing that we need to copy initrd every time it is updated and we need to copy kernel itself when the new version comes with update.
+Now you can reboot the computer and kernel should be loaded directly from ESP partition.
+Great! ... but... to realize ability to load in different kernel versions you have to copy all required versions to the ESP partiition. The worst thing that we need to copy initrd every time it is updated and we need to copy kernel itself when the new version comes with update.
 
-### Solution 3: Сombine EFS and boot in one partition. ###
-This solution just futher development of solution 2. Instead of continious copying kernels and initrds let's make the system to perform all action over kernels and initrds directly within the EFS partition.
+### Solution 3: Сombine ESP and boot in one partition. ###
+This solution just futher development of solution 2. Instead of continious copying kernels and initrds let's make the system to perform all action over kernels and initrds directly within the ESP partition.
 This good idea is developed in the UEFI-Boot project.
 
 ## UEFI-Boot solution ##
 > UEFI-Boot primary designed for Ubuntu distribution. Some distribution related things have to be changed for other Linux distributions.  
 
-First we need to move all kernel's staff to EFS.
+First we need to move all kernel's staff to ESP.
 
 `# mv /boot/*-generic* /boot/efi/`
 
-Unmount EFS partiotion.
+Unmount ESP partiotion.
 
 `# umount /boot/efi`
 
-Clear /boot - it will be just a mount point for EFS partition. 
+Clear /boot - it will be just a mount point for ESP partition. 
 
 `# rm -rf /boot/*`
 
-Next, we need to cange the mount point of EFS partition in /etc/fstab
+Next, we need to cange the mount point of ESP partition in /etc/fstab
 
 `# sed -i 's/\/boot\/efi/\/boot/' /etc/fstab`
 
-Finally, mount EFS into /boot
+Finally, mount ESP into /boot
 
 `# mount /boot`
 
-Now all updates of kernels and initrds will be performed directly in EFS partition, and the same time the UEFI has ability to access kernel and initrd without additional drivers.  
+Now all updates of kernels and initrds will be performed directly in ESP partition, and the same time the UEFI has ability to access kernel and initrd without additional drivers.  
 
 The last question that we have to solve - to update UEFI boot options every time when a new kernel comes with update or when an old kernel is removed. It can be easily organized via kernel triggers (the same way as GRUB updates its own configuration).
 

@@ -16,7 +16,7 @@ Sum both facts together... Yes, the big question appears - "what for a bootloade
 
 Consider additionaly the fact that Debian based distributions (at least) uses Shim for SecureBoot loading of GRUB, and then GRUB (finally) loads the kernel. This chain of loaders seems for me as full mess.
 
-You can think that the chain UEFI - Shim - GRUB - Kernel is required for computer initializing in  SecureBoot mode. But it's not true - kernel itself can be signed to be loaded in SecureBoot mode. And even more: Ubuntu repository provides already signed kernels via linux-signed-generic package. Those kernel signed by Canonical key (by the same as GRUB signed). And adding the Canonical key to UEFI db keys list can allow loading the signed kernel directly by UEFI.
+You can think that the chain UEFI - Shim - GRUB - Kernel is required for computer initializing in  SecureBoot mode. But it's not true - kernel itself can be signed to be loaded in SecureBoot mode. And even more: Ubuntu repository provides already signed kernels via linux-signed-generic package. Those kernels are signed by Canonical key (by the same as GRUB signed). And insertion of the Canonical key to the UEFI db keys list can allow loading the signed kernels directly by UEFI.
 
 ## Let's cut the chain ##
 Let's shorten the chain to UEFI - kernel. There are a few methods wich can give us such solution.
@@ -29,6 +29,7 @@ But, the first of all, we have to understand two thing:
 The answer on the first question is simple - Linux kernels starting from v.3.3. have parameter 'initrd' wich can be used to provide the information about initrd location to the kernel. You can use '/' or '\' in the path - kernel doesn't care wich one is used. What you realy should care of - how correctly specify the path in the environment where the kernel runs. Kernel runs in the UEFI environment and you should use UEFI environment notations for path defenition. Remember that UEFI root location is the root of EFS partition.
 
 Second question is no such simple as first one. UEFI has access to EFS partiition (certainly) but there is no kernels in the EFS (by default). Kernels are in /boot catalog of root partition or in the separate boot partition. Usualy the root (boot) partition has EXT2-4 filesytem type but it isn't the one that UEFI can recognize (without additional drivers it knows only FAT32 filesytem). So the second question splits on several of posible solutions. Lets review all of them:
+
 ### Solution 1: Give UEFI the ability to read from EXT2-4 partition ###
 UEFI can load drivers to access different filesytems (uefi filesystem drivers can be easily googled).
 Lets load the UEFI shell and perform th following steps:
@@ -50,7 +51,9 @@ Lets load the UEFI shell and perform th following steps:
     `vmlinuz root=UUID=0160863a-1468-422b-8bbb-f80e98e3600d ro queit initrd=initrd.img`
 
 Great think that root filesytem has short-named links to last version of kernel and initrd. 
-Bad thing that we can't load batch file from UEFI boot option. UEFI can automatically load drivers (by UEFI specification)... but I didn't manage to organize it on my curent platform. May be later ...
+Bad thing that we can't load batch file from UEFI boot option. UEFI can automatically load drivers (by UEFI specification)... but I found only one tricky hacking method to force the UEFI to make driver remapping (analog of **map -r** command in UEFI Shell) after driver is loaded. 
+
+So, inspite the fact that this solution deeply uses the UEFI flexibility and posibilities, it rather difficult to organize the fully automacic loading of the system by this way.
 
 ### Solution 2: Copy kernel and initrd to EFS partition. ###
 Copy the last version of kernel to EFS (wich usually is mounted to /boot/efi):
@@ -73,7 +76,7 @@ This good idea is developed in the UEFI-Boot project.
 
 First we need to move all kernel's staff to EFS.
 
-`# mv /boot/*-generic /boot/efi/`
+`# mv /boot/*-generic* /boot/efi/`
 
 Unmount EFS partiotion.
 
@@ -119,3 +122,10 @@ Finaly, we can trigger the utility manually to prepare UEFI for start the sytem 
 
 `# uefiboot-update`   
 
+## SecureBoot ##
+It is also possible to load signed kernel version in SecureBoot mode of UEFI.
+You have to organize the kernel singing or use the alredy signed kernels from Your distribution and add the verification certificate to **db** keys list of UEFI. That's all.
+You can specify kernel suffix for signed versions of kernels via K_SUFFIX variable in utility config file.
+
+## BTRFS subvolumes ## 
+One special option should be provided in OPTION variable for support of loading from root filesystem that is located in the subvolume of BTRFS. You have to specify the subvolume name in parameter "rootflags=subvol={subvolume name}".

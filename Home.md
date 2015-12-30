@@ -127,5 +127,5 @@ It is also possible to load signed kernel version in SecureBoot mode of UEFI.
 You have to organize the kernel singing or use the alredy signed kernels from Your distribution and add the verification certificate to **db** keys list of UEFI. That's all.
 You can specify kernel suffix for signed versions of kernels via K_SUFFIX variable in utility config file.
 
-## BTRFS subvolumes ## 
+## BTRFS subvolumes ##
 One special option should be provided in OPTION variable for support of loading from root filesystem that is located in the subvolume of BTRFS. You have to specify the subvolume name in parameter "rootflags=subvol={subvolume name}".

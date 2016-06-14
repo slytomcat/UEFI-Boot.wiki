@@ -2,9 +2,9 @@
 
 UEFI-Boot is a simple project that focused on loading Linux kernel directly from UEFI firmware without need in any bootloader.
 
-Russian Wiki version is availbe at: http://help.ubuntu.ru/wiki/uefiboot
+Russian Wiki version is available at: http://help.ubuntu.ru/wiki/uefiboot
 
-## Preabule ##
+## Preamble ##
 
 Fact 1:
 UEFI provides an ability to load several OSes or utilities via number of boot options.
@@ -14,31 +14,31 @@ Any Linux kernel that has been built with UEFISTUB option (at the moment it is s
 
 Sum both facts together... Yes, the big question appears - "what for a bootloader is required now?"
 
-Consider additionaly the fact that Debian based distributions (at least) uses Shim for SecureBoot loading of GRUB, and then GRUB (finally) loads the kernel. This chain of loaders seems for me as full mess.
+Consider additionally the fact that Debian based distributions (at least) uses Shim for SecureBoot loading of GRUB, and then GRUB (finally) loads the kernel. This chain of loaders seems for me as full mess.
 
 You can think that the chain UEFI - Shim - GRUB - Kernel is required for computer initializing in  SecureBoot mode. But it's not true - kernel itself can be signed to be loaded in SecureBoot mode. And even more: Ubuntu repository provides already signed kernels via linux-signed-generic package. Those kernels are signed by Canonical key (by the same as GRUB signed). And insertion of the Canonical key to the UEFI db keys list can allow loading the signed kernels directly by UEFI.
 
 ## Let's cut the chain ##
-Let's shorten the chain to UEFI - kernel. There are a few methods wich can give us such solution.
+Let's shorten the chain to UEFI - kernel. There are a few methods which can give us such solution.
 But, the first of all, we have to understand two thing:
 
 1. How provide initrd for the kernel (standard loaders loads both - the kernel and initrd for it)
 
 2. How can UEFI access kernel and initrd?
 
-The answer on the first question is simple - Linux kernels starting from v.3.3. have parameter 'initrd' wich can be used to provide the information about initrd location to the kernel. You can use '/' or '\' in the path - kernel doesn't care wich one is used. What you realy should care of - how correctly specify the path in the environment where the kernel runs. Kernel runs in the UEFI environment and you should use UEFI environment notations for path defenition. Remember that UEFI root location is the root of ESP partition.
+The answer on the first question is simple - Linux kernels starting from v.3.3. have parameter 'initrd' which can be used to provide the information about initrd location to the kernel. You can use '/' or '\' in the path - kernel doesn't care which one is used. What you really should care of - how correctly specify the path in the environment where the kernel runs. Kernel runs in the UEFI environment and you should use UEFI environment notations for path definition. Remember that UEFI root location is the root of ESP partition.
 
-Second question is no such simple as first one. UEFI has access to ESP partiition (certainly) but there is no kernels in the ESP (by default). Kernels are in /boot catalog of root partition or in the separate boot partition. Usualy the root (boot) partition has EXT2-4 filesytem type but it isn't the one that UEFI can recognize (without additional drivers it knows only FAT32 filesytem). So the second question splits on several of posible solutions. Lets review all of them:
+Second question is no such simple as first one. UEFI has access to ESP partition (certainly) but there is no kernels in the ESP (by default). Kernels are in /boot catalog of root partition or in the separate boot partition. Usually the root (boot) partition has EXT2-4 filesytem type but it isn't the one that UEFI can recognize (without additional drivers it knows only FAT32 filesystem). So the second question splits on several of possible solutions. Lets review all of them:
 
 ### Solution 1: Give UEFI the ability to read from EXT2-4 partition ###
-UEFI can load drivers to access different filesytems (uefi filesystem drivers can be easily googled).
-Lets load the UEFI shell and perform th following steps:
+UEFI can load drivers to access different filesystems (uefi filesystem drivers can be easily googled).
+Lets load the UEFI shell and perform the following steps:
 
-1. Load the filesytem driver
+1. Load the filesystem driver
 
     `load fs0:\EFI\drivers\ext2_x64.efi`
 
-2. Activate (mount) all posible filesytems
+2. Activate (mount) all possible filesystems
 
     `map -r`
 
@@ -50,10 +50,10 @@ Lets load the UEFI shell and perform th following steps:
 
     `vmlinuz root=UUID=0160863a-1468-422b-8bbb-f80e98e3600d ro queit initrd=initrd.img`
 
-Great think that root filesytem has short-named links to last version of kernel and initrd. 
+Great think that root filesystem has short-named links to last version of kernel and initrd. 
 Bad thing that we can't load batch file from UEFI boot option. UEFI can automatically load drivers (by UEFI specification)... but I found only one tricky hacking method to force the UEFI to make driver remapping (analog of **map -r** command in UEFI Shell) after driver is loaded. 
 
-So, inspite the fact that this solution deeply uses the UEFI flexibility and posibilities, it rather difficult to organize the fully automacic loading of the system by this way.
+So, in spite the fact that this solution deeply uses the UEFI flexibility and possibilities, it rather difficult to organize the fully automatic loading of the system by this way.
 
 ### Solution 2: Copy kernel and initrd to ESP partition. ###
 Copy the last version of kernel to ESP (wich usually is mounted to /boot/efi):
@@ -65,10 +65,10 @@ Now you can add the UEFI boot option by efibootmgr utility:
 `# efibootmgr -cL Ubuntu -l vmlinuz-3.19.0-33-generic -u "root=UUID=0160863a-1468-422b-8bbb-f80e98e3600d ro quiet initrd=initrd.img-3.19.0-33-generic`
 
 Now you can reboot the computer and kernel should be loaded directly from ESP partition.
-Great! ... but... to realize ability to load in different kernel versions you have to copy all required versions to the ESP partiition. The worst thing that we need to copy initrd every time it is updated and we need to copy kernel itself when the new version comes with update.
+Great! ... but... to realize ability to load in different kernel versions you have to copy all required versions to the ESP partition. The worst thing that we need to copy initrd every time it is updated and we need to copy kernel itself when the new version comes with update.
 
-### Solution 3: Сombine ESP and boot in one partition. ###
-This solution just futher development of solution 2. Instead of continious copying kernels and initrds let's make the system to perform all action over kernels and initrds directly within the ESP partition.
+### Solution 3: Combine ESP and boot in one partition. ###
+This solution just further development of solution 2. Instead of continuous copying kernels and initrds let's make the system to perform all action over kernels and initrds directly within the ESP partition.
 This good idea is developed in the UEFI-Boot project.
 
 ## UEFI-Boot solution ##
@@ -78,7 +78,7 @@ First we need to move all kernel's staff to ESP.
 
 `# mv /boot/*-generic* /boot/efi/`
 
-Unmount ESP partiotion.
+Unmount ESP partition.
 
 `# umount /boot/efi`
 
@@ -86,7 +86,7 @@ Clear /boot - it will be just a mount point for ESP partition.
 
 `# rm -rf /boot/*`
 
-Next, we need to cange the mount point of ESP partition in /etc/fstab
+Next, we need to change the mount point of ESP partition in /etc/fstab
 
 `# sed -i 's/\/boot\/efi/\/boot/' /etc/fstab`
 
@@ -101,31 +101,31 @@ The last question that we have to solve - to update UEFI boot options every time
 The update utility itself is rather simple: first it removes old Ubuntu* UEFI boot options, then it creates new boot options for all existing kernels. BASH script of utility is located to in /usr/bin/uefiboot-update.
 
 The utility has configuration file /etc/uefiboot.conf. It provides ability to specify the root partition reference, kernel boot parameters, and kernel prefix (prefix is required for signed kernels). When config parameters are not set then utility:
-- takes the root reference from the /etc/fstab file
+- takes the root reference and subvolume name/id (for btrfs) from the /etc/fstab file
 - set kernel boot parameters to 'ro quiet' and kernel suffix as empty string.    
 
-Triggering of utility is organized via links in /etc/kernel/postinst.d and /etc/kernel/postrm.d.
+Triggering of utility is organized via links in /etc/kernel/postinst.d and /etc/kernel/postrm.d (the same way as GRUB update script is initialized).
 
 `# ln -s /usr/bin/uefiboot-update /etc/kernel/postinst.d/uefiboot-update`
 
 `# ln -s /usr/bin/uefiboot-update /etc/kernel/postrm.d/uefiboot-update`
 
-As we excuded Shim and GRUB from the booting chain now we can remove them from the system.
+As we excluded Shim and GRUB from the booting chain now we can remove them from the system.
 
 `# apt-get purge grub* shim` 
 
-Additionaly we have to instruct the system do not install recomended package as kernel has GRUB in recomends.
+Additionally we have to instruct the system do not install recommended package as kernel has GRUB in recommends.
 
 `# echo 'APT::Install-Recommends "false";' > /etc/apt/apt.conf.d/zz-no-recommends`
 
-Finaly, we can trigger the utility manually to prepare UEFI for start the sytem next time.
+Finally, we can trigger the utility manually to prepare UEFI for start the system next time.
 
 `# uefiboot-update`   
 
 ## SecureBoot ##
 It is also possible to load signed kernel version in SecureBoot mode of UEFI.
-You have to organize the kernel singing or use the alredy signed kernels from Your distribution and add the verification certificate to **db** keys list of UEFI. That's all.
+You have to organize the kernel singing or use the already signed kernels from Your distribution and add the verification certificate to **db** keys list of UEFI. That's all.
 You can specify kernel suffix for signed versions of kernels via K_SUFFIX variable in utility config file.
 
 ## BTRFS subvolumes ##
-One special option should be provided in OPTION variable for support of loading from root filesystem that is located in the subvolume of BTRFS. You have to specify the subvolume name in parameter "rootflags=subvol={subvolume name}".
+One special option should be provided to kernel for support of loading from root filesystem that is located in the subvolume of BTRFS. You have to specify the subvolume name (or id) in parameter "rootflags=subvol={subvolume name}". uefiboot-update script can get this information from /etc/fstab.  You can also specify it manually via ROTFLAGS variable in /etc/uefuboot.conf file. 

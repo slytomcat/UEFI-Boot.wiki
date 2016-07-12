@@ -19,18 +19,18 @@ Consider additionally the fact that Debian based distributions (at least) uses S
 You can think that the chain UEFI - Shim - GRUB - Kernel is required for computer initializing in  SecureBoot mode. But it's not true - kernel itself can be signed to be loaded in SecureBoot mode. And even more: Ubuntu repository provides already signed kernels via linux-signed-generic package. Those kernels are signed by Canonical key (by the same as GRUB signed). And insertion of the Canonical key to the UEFI db keys list can allow loading the signed kernels directly by UEFI.
 
 ## Let's cut the chain ##
-Let's shorten the chain to UEFI - kernel. There are a few methods which can give us such solution.
+Let's shorten the booting chain to UEFI - kernel. There are a few methods which can give us such solution.
 But, the first of all, we have to understand two thing:
 
 1. How provide initrd for the kernel (standard loaders loads both - the kernel and initrd for it)
 
 2. How can UEFI access kernel and initrd?
 
-The answer on the first question is simple - Linux kernels starting from v.3.3. have parameter 'initrd' which can be used to provide the information about initrd location to the kernel. You can use '/' or '\' in the path - kernel doesn't care which one is used. What you really should care of - how correctly specify the path in the environment where the kernel runs. Kernel runs in the UEFI environment and you should use UEFI environment notations for path definition. Remember that UEFI root location is the root of ESP partition.
+The answer on the first question is simple - Linux kernels starting from v.3.3. have parameter 'initrd' which can be used to provide the information about initrd location to the kernel (kernel loads initrd in this case). You can use '/' or '\' in the path - kernel doesn't care which one is used. What you really should care of - how correctly specify the path in the environment where the kernel runs. Kernel runs in the UEFI environment and you should use UEFI environment notations for path definition. Remember that UEFI root location is the root of ESP partition.
 
-Second question is no such simple as first one. UEFI has access to ESP partition (certainly) but there is no kernels in the ESP (by default). Kernels are in /boot catalog of root partition or in the separate boot partition. Usually the root (boot) partition has EXT2-4 filesytem type but it isn't the one that UEFI can recognize (without additional drivers it knows only FAT32 filesystem). So the second question splits on several of possible solutions. Lets review all of them:
+Second question is not such simple as the first one. UEFI has access to ESP partition (certainly) but there are no kernels in the ESP (by default). Kernels are in /boot catalog of root partition or in the separate boot partition. Usually the root (boot) partition has EXT2-4/btrfs or other filesytem, but without additional drivers UEFI knows only FAT32 filesystem. So, the second question splits on several of possible solutions. Lets review all of them:
 
-### Solution 1: Give UEFI the ability to read from EXT2-4 partition ###
+### Solution 1: Give UEFI the ability to read from EXT2-4 (for example) partition ###
 UEFI can load drivers to access different filesystems (uefi filesystem drivers can be easily googled).
 Lets load the UEFI shell and perform the following steps:
 
@@ -53,7 +53,7 @@ Lets load the UEFI shell and perform the following steps:
 Great think that root filesystem has short-named links to last version of kernel and initrd. 
 Bad thing that we can't load batch file from UEFI boot option. UEFI can automatically load drivers (by UEFI specification)... but I found only one tricky hacking method to force the UEFI to make driver remapping (analog of **map -r** command in UEFI Shell) after driver is loaded. 
 
-So, in spite the fact that this solution deeply uses the UEFI flexibility and possibilities, it rather difficult to organize the fully automatic loading of the system by this way.
+So, in spite the fact that this solution deeply uses the UEFI flexibility and possibilities, it rather difficult to organize the fully automatic loading of the system in this way.
 
 ### Solution 2: Copy kernel and initrd to ESP partition. ###
 Copy the last version of kernel to ESP (wich usually is mounted to /boot/efi):
@@ -65,11 +65,12 @@ Now you can add the UEFI boot option by efibootmgr utility:
 `# efibootmgr -cL Ubuntu -l vmlinuz-3.19.0-33-generic -u "root=UUID=0160863a-1468-422b-8bbb-f80e98e3600d ro quiet initrd=initrd.img-3.19.0-33-generic`
 
 Now you can reboot the computer and kernel should be loaded directly from ESP partition.
-Great! ... but... to realize ability to load in different kernel versions you have to copy all required versions to the ESP partition. The worst thing that we need to copy initrd every time it is updated and we need to copy kernel itself when the new version comes with update.
+Great! ... but... to realize ability to load in different kernel versions you have to copy all required versions to the ESP partition. The worst thing that we need to copy initrd every time it is updated and we need to copy kernel itself when the new version comes with update. One more reasonable thing to do - to remove old kernels/initrds (to avoid overfull of EFS).
 
 ### Solution 3: Combine ESP and boot in one partition. ###
-This solution just further development of solution 2. Instead of continuous copying kernels and initrds let's make the system to perform all action over kernels and initrds directly within the ESP partition.
-This good idea is developed in the UEFI-Boot project.
+This solution just further development of solution 2. Instead of repeating copying/removing of kernels and initrds let's force the system to perform all such action over kernels/initrds directly within the ESP partition.
+This idea is developed in the UEFI-Boot project.
+Note:_The only one small disadvantage of keeping kernels on FAT is that FAT dosn't support links and reinstalation of kernel may fail because of this. If you run into such problem just remove kernel and install it back (instead of reinstallation)._
 
 ## UEFI-Boot solution ##
 > UEFI-Boot primary designed for Ubuntu distribution. Some distribution related things have to be changed for other Linux distributions.  

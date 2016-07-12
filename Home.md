@@ -70,7 +70,7 @@ Great! ... but... to realize ability to load in different kernel versions you ha
 ### Solution 3: Combine ESP and boot in one partition. ###
 This solution just further development of solution 2. Instead of repeating copying/removing of kernels and initrds let's force the system to perform all such action over kernels/initrds directly within the ESP partition.
 This idea is developed in the UEFI-Boot project.
-Note:_The only one small disadvantage of keeping kernels on FAT is that FAT dosn't support links and reinstalation of kernel may fail because of this. If you run into such problem just remove kernel and install it back (instead of reinstallation)._
+> The only one small disadvantage of keeping kernels on FAT is that FAT dosn't support links and reinstalation of kernel may fail because of this. If you run into such problem just remove kernel and install it back (instead of reinstallation).
 
 ## UEFI-Boot solution ##
 > UEFI-Boot primary designed for Ubuntu distribution. Some distribution related things have to be changed for other Linux distributions.  

@@ -26,7 +26,7 @@ But, the first of all, we have to understand two thing:
 
 2. How can UEFI access kernel and initrd?
 
-The answer on the first question is simple - Linux kernels starting from v.3.3. have parameter 'initrd' which can be used to provide the information about initrd location to the kernel (kernel loads initrd in this case). You can use '/' or '\' in the path - kernel doesn't care which one is used. What you really should care of - how correctly specify the path in the environment where the kernel runs. Kernel runs in the UEFI environment and you should use UEFI environment notations for path definition. Remember that UEFI root location is the root of ESP partition.
+The answer on the first question is simple - Linux kernels starting from v.3.3. have parameter 'initrd' which can be used to provide the information about initrd location to the kernel (kernel itself loads the initrd in such case). You can use '/' or '\' in the path - kernel doesn't care which one is used. What you really should care of - how correctly specify the path in the environment where the kernel runs. Kernel runs in the UEFI environment and you should use UEFI environment notations for path definition. Remember that UEFI root location is the root of ESP partition and path delimiter is '\'.
 
 Second question is not such simple as the first one. UEFI has access to ESP partition (certainly) but there are no kernels in the ESP (by default). Kernels are in /boot catalog of root partition or in the separate boot partition. Usually the root (boot) partition has EXT2-4/btrfs or other filesytem, but without additional drivers UEFI knows only FAT32 filesystem. So, the second question splits on several of possible solutions. Lets review all of them:
 

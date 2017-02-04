@@ -111,9 +111,9 @@ Triggering of utility is organized via links in /etc/kernel/postinst.d and /etc/
 
 `# ln -s /usr/bin/uefiboot-update /etc/kernel/postrm.d/uefiboot-update`
 
-As we excluded Shim and GRUB from the booting chain now we can remove them from the system.
+As we excluded Shim and GRUB from the booting chain now we can remove them from the system. os-prober (a component of GRUB that searches for other OS installations) is also not required any more. 
 
-`# apt-get purge grub* shim` 
+`# apt-get purge grub* shim`os-prober
 
 Additionally we have to instruct the system do not install recommended package as kernel has GRUB in recommends.
 

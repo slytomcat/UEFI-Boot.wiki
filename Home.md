@@ -123,6 +123,10 @@ Finally, we can trigger the utility manually to prepare UEFI for start the syste
 
 `# uefiboot-update`   
 
+Don't forget to adjust the UEFI boot timeout (the default value can be 5-10 seconds):
+
+ # efibootmgr -t0
+
 ## SecureBoot ##
 It is also possible to load signed kernel version in SecureBoot mode of UEFI.
 You have to organize the kernel singing or use the already signed kernels from Your distribution and add the verification certificate to **db** keys list of UEFI. That's all.

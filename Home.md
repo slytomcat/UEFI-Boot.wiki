@@ -101,7 +101,7 @@ The last question that we have to solve - to update UEFI boot options every time
 
 The update utility itself is rather simple: first it removes old Ubuntu* UEFI boot options, then it creates new boot options for all existing kernels. BASH script of utility is located to in /usr/bin/uefiboot-update.
 
-The utility has configuration file /etc/uefiboot.conf. It provides ability to specify the root partition reference, kernel boot parameters, and kernel prefix (prefix is required for signed kernels). When config parameters are not set then utility:
+The utility has configuration file /etc/uefiboot.conf. It provides ability to specify the root partition reference, kernel boot parameters, and kernel suffix (suffix is required for signed kernels). When config parameters are not set then utility:
 - takes the root reference and subvolume name/id (for btrfs) from the /etc/fstab file
 - set kernel boot parameters to 'ro quiet' and kernel suffix as empty string.    
 

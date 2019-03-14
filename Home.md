@@ -99,12 +99,12 @@ Finally, mount ESP into /boot
 
 Now all updates of kernels and initrds will be performed directly within the ESP file system, and the in same time the UEFI has ability to access kernel and initrd without any additional drivers.
 
-The update utility itself has a rather simple algorithm: first it removes all old Ubuntu* UEFI boot options, then it creates back new boot options for all installed kernels. BASH script of utility is located to in /usr/bin/uefiboot-update.
+The update utility itself has a rather simple algorithm: first it removes old UEFI boot options that have no corresponding kernels in /boot. Then it addes new kernels that have no UEFI boot options yet.
 
 The utility has configuration file /etc/uefiboot.conf. It provides ability to specify the root partition reference, kernel boot parameters, and kernel suffix (suffix is required for signed kernels in case of SecureBoot activation). When config parameters are not set then utility:
 - takes the root reference and subvolume name/id (for btrfs) from the /etc/fstab file,
 - set kernel boot parameters to 'ro quiet' and kernel suffix as empty string.
-Another way to change uefiboot-update behavior - pass necessary parameters via command line options (see readme file for details)      
+Another way to change uefiboot-update behavior - pass necessary parameters via command line options (see readme file for details)
 
 The last question that we have to solve - to update UEFI boot options every time when a new kernel comes with update or when an old kernel is removed. It can be easily organized via kernel triggers (the same way as the GRUB update script is initialized).
 Triggering of utility is organized via links in /etc/kernel/postinst.d and /etc/kernel/postrm.d.

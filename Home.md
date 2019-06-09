@@ -14,15 +14,15 @@ Any Linux kernel that has been built with UEFISTUB option (at the moment it is s
 
 Summarize both facts together... Yes, the big question appears - "what for a bootloader is required now?"
 
-Consider additionally the fact that Debian based distributions (at least) uses Shim for SecureBoot loading of GRUB, and then GRUB (finally) loads the kernel. IMHO this chain of loaders is too long...
+Consider additionally the fact that Debian based distributions (and some other) uses Shim for SecureBoot loading of GRUB, and then GRUB (finally) loads the kernel. IMHO this chain of loaders is too long...
 
-You can think that the chain UEFI -> Shim -> GRUB -> Kernel is the only way to boot the computer in SecureBoot mode. But it's not true - kernel itself can be signed to be loaded in SecureBoot mode. And even more: Ubuntu repository provides already signed kernels via linux-signed-generic package. Those kernels are signed by Canonical key (by the same as GRUB signed). And insertion of the Canonical key to the UEFI db keys list can allow loading the signed kernels directly by UEFI.
+You can think that the chain UEFI -> Shim -> GRUB -> Kernel is the only way to boot a computer in SecureBoot mode. But it's not true - kernel itself can be signed to be loaded in SecureBoot mode. And even more: Ubuntu repository (and some other repositories) provides already signed kernels via linux-signed-generic package. Ubuntu kernels are signed by Canonical key (by the same as GRUB signed). And insertion of the Canonical key to the UEFI db keys list can allow loading the signed kernels directly by UEFI in SecureBoot mode.
 
 ## So, let's cut the chain! ##
 Let's shorten the booting chain to UEFI -> kernel. There are a few methods which can give us such solution.
 But, the first of all, we have to understand two thing:
 
-1. How provide initrd for the kernel (standard loaders loads both - the kernel and initrd for it)
+1. How provide initrd to the kernel (standard loaders loads both - the kernel and initrd for it)
 
 2. How can UEFI access kernel and initrd?
 
@@ -51,7 +51,7 @@ Lets load the UEFI shell and perform the following steps:
     `vmlinuz root=UUID=0160863a-1468-422b-8bbb-f80e98e3600d ro queit initrd=initrd.img`
 
 Great think that root filesystem has short-named links to last 2 versions of kernels and initrds.
-Bad thing that we can't load batch file from UEFI boot option (UEFI boot option is designed to run only binary files).
+Bad thing that we can't load script file from UEFI boot option (UEFI boot option is designed to run only binary files).
  
 UEFI can automatically load drivers (by UEFI specification)... but I found only one tricky hacking method to force the UEFI to make driver remapping (analog of **map -r** command in UEFI Shell) after driver is loaded. Without driver remapping there is no access to the filesystems that accessible via the loaded driver.     
 

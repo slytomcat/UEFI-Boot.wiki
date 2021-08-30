@@ -54,7 +54,7 @@ Great think that root filesystem has short-named links to last 2 versions of ker
 Bad thing that we can't load script file from UEFI boot option (UEFI boot option is designed to run only binary files).
  
 UEFI can automatically load drivers (by UEFI specification)... but I found only one tricky hacking method to force the UEFI to make driver remapping (analog of **map -r** command in UEFI Shell) after driver is loaded. Without driver remapping there is no access to the filesystems that accessible via the loaded driver.
-_I've created [PR to **efibootmgr** utility](https://github.com/rhboot/efibootmgr/pull/109) to make it possible to activate remapping after driver is loaded. But it is still not approved._     
+_I've created [PR to **efibootmgr** utility](https://github.com/rhboot/efibootmgr/pull/109) to make it possible to activate remapping after driver is loaded. It already merged to main branch and the feature can apper in newest version of uefiboot utility._     
 
 So, in spite the fact that this solution deeply uses the UEFI flexibility and possibilities, it rather difficult to organize the fully automatic loading of the system in this way.
 
